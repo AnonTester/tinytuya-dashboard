@@ -1,0 +1,16 @@
+name: tinytuya_dashboard
+services:
+  tinytuya_dashboard:
+    container_name: tinytuya_dashboard
+    build: .
+    restart: unless-stopped
+    ports:
+      - "7100:7100"
+    environment:
+      TINYTUYA_DASHBOARD_DATA_DIR: /data
+      TINYTUYA_DASHBOARD_SOCKET_TIMEOUT: "5"
+      TINYTUYA_DASHBOARD_ACTION_TIMEOUT: "5"
+      # Optional: set your home LAN subnet to improve scan/wizard behavior in containerized setups.
+      # Example: TINYTUYA_DASHBOARD_SCAN_SUBNET: "192.168.1.0/24"
+    volumes:
+      - /opt/tinytuya_dashboard:/data

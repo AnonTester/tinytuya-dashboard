@@ -1,0 +1,4 @@
+services:
+  tinytuya_dashboard:
+    network_mode: host
+    ports: []

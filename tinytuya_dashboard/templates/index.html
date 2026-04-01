@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TinyTuya Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css?v=6" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>TinyTuya Dashboard</h1>
+    <div class="controls">
+      <select id="groupBy">
+        <option value="location">Group by location</option>
+        <option value="type">Group by type</option>
+        <option value="status">Group by status</option>
+      </select>
+      <label><input type="checkbox" id="hideDisconnected" /> Hide disconnected</label>
+      <button id="refreshBtn" class="action-btn">Refresh</button>
+      <button id="scanBtn" class="action-btn">Scan</button>
+      <button id="wizardBtn" class="action-btn">Wizard</button>
+      <button id="addBtn" class="action-btn">Add device</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="groups" class="groups"></section>
+  </main>
+
+  <dialog id="deviceDialog">
+    <form method="dialog" id="deviceForm">
+      <div class="modal-head">
+        <h3>Add / Edit Device</h3>
+        <button type="button" class="modal-close" id="closeDeviceDialog" aria-label="Close dialog">&times;</button>
+      </div>
+      <input type="hidden" id="deviceInternalId" />
+      <label>Name <input id="name" required /></label>
+      <label>Device ID <input id="device_id" required /></label>
+      <label>IP <input id="ip" required /></label>
+      <label>Local Key <input id="local_key" /></label>
+      <label>Version <input id="version" value="3.3" /></label>
+      <label>Type
+        <select id="type">
+          <option value="light">Smart LED</option>
+          <option value="socket">Smart Socket</option>
+          <option value="temperature">Temperature Sensor</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+      <label>Location <input id="location" value="Unassigned" /></label>
+      <menu>
+        <button type="button" id="cancelDevice">Cancel</button>
+        <button type="button" id="saveDevice" value="default">Save</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <dialog id="detailsDialog">
+    <div class="modal-head">
+      <h3>Device Details</h3>
+      <button type="button" class="modal-close" id="closeDetailsDialog" aria-label="Close dialog">&times;</button>
+    </div>
+    <article id="detailsContent"></article>
+    <menu><button type="button" id="closeDetailsDialogFooter">Close</button></menu>
+  </dialog>
+
+  <dialog id="sceneDialog">
+    <form method="dialog" id="sceneForm">
+      <div class="modal-head">
+        <h3 id="sceneTitle">Light Controls</h3>
+        <button type="button" class="modal-close" id="closeSceneDialog" aria-label="Close dialog">&times;</button>
+      </div>
+      <input type="hidden" id="sceneDeviceInternalId" />
+      <nav class="scene-tab-bar" id="sceneTabBar" aria-label="Light control tabs">
+        <button type="button" data-scene-tab="white" class="is-active">White Mode</button>
+        <button type="button" data-scene-tab="colour">Colour Mode</button>
+        <button type="button" data-scene-tab="tuya_scene">Tuya Scene</button>
+        <button type="button" data-scene-tab="countdown">Countdown</button>
+        <button type="button" data-scene-tab="schedules">Schedules</button>
+        <button type="button" data-scene-tab="presets">Saved Presets</button>
+      </nav>
+
+      <div class="scene-tab-panel is-active" data-scene-tab-panel="white">
+        <section class="light-control-block">
+          <h4>White Mode</h4>
+          <label>Brightness <input id="whiteBrightness" type="range" min="0" max="100" step="1" value="100" /></label>
+          <p class="scene-live">Brightness: <span id="whiteBrightnessValue">100%</span></p>
+          <label>Colour Temperature <input id="whiteTemp" type="range" min="0" max="100" step="1" value="0" /></label>
+          <p class="scene-live">Colour Temperature: <span id="whiteTempValue">0%</span></p>
+          <button type="button" id="applyWhiteBtn">Apply White</button>
+        </section>
+      </div>
+
+      <div class="scene-tab-panel" data-scene-tab-panel="colour">
+        <section class="light-control-block">
+          <h4>Colour Mode</h4>
+          <label>Colour <input id="sceneColor" type="color" value="#ffffff" /></label>
+          <p class="scene-live">Colour: <span id="sceneColorValue">#ffffff</span></p>
+          <label>Saturation <input id="sceneSaturation" type="range" min="0" max="100" step="1" value="100" /></label>
+          <p class="scene-live">Saturation: <span id="sceneSaturationValue">100%</span></p>
+          <label>Brightness <input id="sceneBrightness" type="range" min="0" max="100" step="1" value="100" /></label>
+          <p class="scene-live">Brightness: <span id="sceneBrightnessValue">100%</span></p>
+          <button type="button" id="applyColourBtn">Apply Colour</button>
+        </section>
+      </div>
+
+      <div class="scene-tab-panel" data-scene-tab-panel="tuya_scene">
+        <section class="light-control-block">
+          <h4>Tuya Scene Preset</h4>
+          <label>Preset
+            <select id="presetScene">
+              <option value="1">Scene 1</option>
+              <option value="2">Scene 2</option>
+              <option value="3">Scene 3</option>
+              <option value="4">Scene 4</option>
+              <option value="5">Scene 5</option>
+              <option value="6">Scene 6</option>
+              <option value="7">Scene 7</option>
+              <option value="8">Scene 8</option>
+            </select>
+          </label>
+          <button type="button" id="applyPresetSceneBtn">Apply Preset</button>
+        </section>
+      </div>
+
+      <div class="scene-tab-panel" data-scene-tab-panel="countdown">
+        <section class="light-control-block">
+          <h4>Countdown Timer</h4>
+          <label>Seconds <input id="sceneTimerSeconds" type="number" min="0" max="86400" step="1" value="0" /></label>
+          <button type="button" id="applyTimerBtn">Start Timer</button>
+        </section>
+      </div>
+
+      <div class="scene-tab-panel" data-scene-tab-panel="schedules">
+        <section class="light-control-block">
+          <h4>Schedules</h4>
+          <div class="schedule-form">
+            <label>Name <input id="scheduleName" placeholder="Weekday Evening" /></label>
+            <label>Time <input id="scheduleTime" type="time" value="18:00" /></label>
+            <label>Action
+              <select id="scheduleActionType">
+                <option value="white">White</option>
+                <option value="colour_hsv">Colour</option>
+                <option value="scene_preset">Scene Preset</option>
+                <option value="power_on">Power On</option>
+                <option value="power_off">Power Off</option>
+              </select>
+            </label>
+            <div class="schedule-days" id="scheduleDaysWrap">
+              <label><input type="checkbox" value="0" checked />Mon</label>
+              <label><input type="checkbox" value="1" checked />Tue</label>
+              <label><input type="checkbox" value="2" checked />Wed</label>
+              <label><input type="checkbox" value="3" checked />Thu</label>
+              <label><input type="checkbox" value="4" checked />Fri</label>
+              <label><input type="checkbox" value="5" checked />Sat</label>
+              <label><input type="checkbox" value="6" checked />Sun</label>
+            </div>
+            <button type="button" id="saveScheduleBtn">Save Schedule</button>
+          </div>
+          <div id="scheduleList"></div>
+        </section>
+      </div>
+
+      <div class="scene-tab-panel" data-scene-tab-panel="presets">
+        <section class="light-control-block">
+          <h4>Save Preset</h4>
+          <label>Preset Name <input id="sceneName" placeholder="Evening Relax" /></label>
+          <label>Preset Type
+            <select id="scenePresetType">
+              <option value="colour_hsv">Colour</option>
+              <option value="white">White</option>
+              <option value="scene_preset">Scene Preset</option>
+              <option value="power_on">Power On</option>
+              <option value="power_off">Power Off</option>
+            </select>
+          </label>
+          <menu>
+            <button type="button" id="applySceneNowBtn">Apply Preset</button>
+            <button type="button" id="saveSceneBtn">Save as Scene</button>
+          </menu>
+        </section>
+        <section class="scene-list-wrap">
+          <h4>Saved Presets</h4>
+          <div id="sceneList"></div>
+        </section>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="wizardDialog">
+    <form method="dialog" id="wizardForm">
+      <div class="modal-head">
+        <h3>TinyTuya Setup Wizard</h3>
+        <button type="button" class="modal-close" id="closeWizardDialog" aria-label="Close dialog">&times;</button>
+      </div>
+      <p class="wizard-note">
+        Configure Tuya IoT Cloud credentials and run the local-key sync wizard from here.
+        Reference: <a href="https://github.com/jasonacox/tinytuya#get-the-tuya-device-local-key" target="_blank" rel="noreferrer">TinyTuya README</a>.
+      </p>
+      <section class="wizard-steps-wrap">
+        <h4>Required Setup Steps</h4>
+        <ol id="wizardSteps" class="wizard-steps"></ol>
+      </section>
+      <section class="wizard-fields">
+        <label>API Key <input id="wizardApiKey" autocomplete="off" /></label>
+        <label>API Secret
+          <input id="wizardApiSecret" type="password" autocomplete="new-password" placeholder="Leave blank to keep stored secret" />
+        </label>
+        <label>API Region
+          <select id="wizardApiRegion"></select>
+        </label>
+        <label>Sample Device ID
+          <input id="wizardApiDeviceId" autocomplete="off" placeholder="Use existing or enter 'scan'" />
+        </label>
+        <label>Scan Subnets (CIDR, comma-separated)
+          <input id="wizardScanSubnets" autocomplete="off" placeholder="Example: 192.168.1.0/24" />
+        </label>
+      </section>
+      <section class="wizard-options">
+        <label><input id="wizardIncludeMap" type="checkbox" checked /> Download DP name mappings</label>
+        <label><input id="wizardScanSampleDevice" type="checkbox" checked /> Scan for sample device when missing</label>
+      </section>
+      <p id="wizardSuggestedSubnets" class="wizard-suggested"></p>
+      <pre id="wizardStatus" class="wizard-status"></pre>
+      <menu>
+        <button type="button" id="closeWizardDialogFooter">Close</button>
+        <button type="button" id="saveWizardConfig">Save Credentials</button>
+        <button type="button" id="runWizard">Run Wizard</button>
+      </menu>
+    </form>
+  </dialog>
+
+  <script src="/static/app.js?v=6"></script>
+</body>
+</html>
